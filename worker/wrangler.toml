@@ -2,11 +2,28 @@ name = "techconscience-autopilot"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
+[triggers]
+crons = ["*/5 * * * *"]
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "BRAIN"
+class_name = "Brain"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Brain"]
+
 [[kv_namespaces]]
 binding = "STATE"
 id = "__KV_ID__"
 
 [vars]
 GRAPH = "https://graph.instagram.com/v24.0"
-HOLD_POSTING = "1"
-# Secrets (never in this file): IG_TOKEN, IG_APP_SECRET, VERIFY_TOKEN
+BASE = "https://techconscience-autopilot.techconscience.workers.dev"
+OWNERS = "shaazamaan.shaji"
+BOT_PUBLIC = "0"     # "0": answers only the owner and TEST123. "1": answers everyone.
+HOLD_POSTING = "1"   # "1": never posts. Change to "0" only after the owner says go live.
+# Secrets (never in this file): IG_TOKEN, IG_APP_SECRET, VERIFY_TOKEN, DASH_KEY

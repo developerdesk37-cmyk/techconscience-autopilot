@@ -1,3 +1,7 @@
 node_modules/
 .wrangler/
 .dev.vars
+models/
+out/
+__pycache__/
+wrangler.e2e.toml

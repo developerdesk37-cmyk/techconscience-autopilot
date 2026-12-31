@@ -1,1 +1,1 @@
-{ "name": "techconscience-autopilot", "private": true, "type": "module", "scripts": { "test": "node --test test/access.test.mjs" }, "devDependencies": { "wrangler": "4.177.0" } }
+{ "name": "techconscience-autopilot", "private": true, "type": "module", "scripts": { "test": "node --test test/logic.test.mjs" }, "devDependencies": { "wrangler": "4.177.0" } }

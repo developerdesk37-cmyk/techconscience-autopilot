@@ -17,6 +17,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npm test
+      - run: node test/e2e.mjs
       - name: Register the workers.dev address (first deploy only)
         run: |
           A="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
@@ -35,13 +36,16 @@ jobs:
           [ -n "$ID" ] || { echo "::error::KV store not found"; exit 1; }
           sed -i "s/__KV_ID__/$ID/" wrangler.toml
       - run: npx wrangler deploy
+      - name: Upload the dashboard icon
+        run: npx wrangler kv key put icon --path ../factory/assets/techconscience-icon.png --binding STATE --remote
       - name: Set secrets
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
           VERIFY_TOKEN: ${{ secrets.VERIFY_TOKEN }}
+          DASH_KEY: ${{ secrets.DASH_KEY }}
         run: |
-          for N in IG_TOKEN IG_APP_SECRET VERIFY_TOKEN; do
+          for N in IG_TOKEN IG_APP_SECRET VERIFY_TOKEN DASH_KEY; do
             if [ -n "${!N}" ]; then printf '%s' "${!N}" | npx wrangler secret put "$N"; else echo "$N not added yet"; fi
           done
           if [ -n "$IG_TOKEN" ]; then curl -s -H "Authorization: Bearer $IG_TOKEN" "https://graph.instagram.com/v24.0/me?fields=user_id,username" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("Instagram token check:", d.get("username") or d.get("error",{}).get("message"))'; fi

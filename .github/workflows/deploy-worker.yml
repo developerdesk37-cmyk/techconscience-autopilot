@@ -1,0 +1,47 @@
+name: deploy-worker
+# Run by hand from the Actions tab (Run workflow).
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+concurrency: { group: deploy-worker, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+    defaults: { run: { working-directory: worker } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - name: Register the workers.dev address (first deploy only)
+        run: |
+          A="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
+          get() { curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$A" | python3 -c 'import json,sys; print((json.load(sys.stdin).get("result") or {}).get("subdomain") or "")'; }
+          if [ -z "$(get)" ]; then
+            for S in techconscience techconscience-mvp techconscience-hq; do
+              curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "content-type: application/json" --data "{\"subdomain\":\"$S\"}" "$A" | grep -q '"success": *true' && break
+            done
+          fi
+          SUB=$(get); [ -n "$SUB" ] || { echo "::error::no workers.dev address"; exit 1; }
+          echo "Worker address: https://techconscience-autopilot.$SUB.workers.dev"
+      - name: Create or find the KV store
+        run: |
+          find_id() { npx wrangler kv namespace list | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const n=JSON.parse(s.slice(s.indexOf("["))).find(x=>x.title==="techconscience-state");console.log(n?n.id:"")})'; }
+          ID=$(find_id); if [ -z "$ID" ]; then npx wrangler kv namespace create techconscience-state >/dev/null; ID=$(find_id); fi
+          [ -n "$ID" ] || { echo "::error::KV store not found"; exit 1; }
+          sed -i "s/__KV_ID__/$ID/" wrangler.toml
+      - run: npx wrangler deploy
+      - name: Set secrets
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
+          VERIFY_TOKEN: ${{ secrets.VERIFY_TOKEN }}
+        run: |
+          for N in IG_TOKEN IG_APP_SECRET VERIFY_TOKEN; do
+            if [ -n "${!N}" ]; then printf '%s' "${!N}" | npx wrangler secret put "$N"; else echo "$N not added yet"; fi
+          done
+          if [ -n "$IG_TOKEN" ]; then curl -s -H "Authorization: Bearer $IG_TOKEN" "https://graph.instagram.com/v24.0/me?fields=user_id,username" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("Instagram token check:", d.get("username") or d.get("error",{}).get("message"))'; fi

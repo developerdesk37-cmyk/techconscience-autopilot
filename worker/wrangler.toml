@@ -1,0 +1,12 @@
+name = "techconscience-autopilot"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "STATE"
+id = "__KV_ID__"
+
+[vars]
+GRAPH = "https://graph.instagram.com/v24.0"
+HOLD_POSTING = "1"
+# Secrets (never in this file): IG_TOKEN, IG_APP_SECRET, VERIFY_TOKEN

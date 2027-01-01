@@ -40,7 +40,15 @@ def voice(script, wav):
         if i == len(script["scenes"]) - 1:
             parts.append(np.zeros(int(1.3 * sr), np.float32)); t += 1.3
         scenes.append({"start": start, "end": t})
-    sf.write(wav, np.concatenate(parts), sr)
+    mix = np.concatenate(parts)
+    for sc, tm in zip(script["scenes"], scenes):          # quiet key and click sounds for the screen-recording style
+        for e in sc.get("events", []):
+            if e[0] not in ("type", "cell", "search"): continue
+            D = tm["end"] - tm["start"]; n = len(e[3] if e[0] in ("type", "search") else e[5]); rng = np.random.default_rng(len(mix))
+            for k in range(n + 1):
+                i = int((tm["start"] + D * (e[1] + (e[2] - e[1]) * k / n)) * sr); m = int(.018 * sr); v = .035 if k < n else .06
+                if i + m < len(mix): mix[i:i + m] += (rng.normal(0, 1, m) * np.exp(-np.linspace(0, 7, m)) * v * rng.uniform(.6, 1)).astype(np.float32)
+    sf.write(wav, mix, sr)
     return {"scenes": scenes, "caps": caps, "duration": t}
 
 def build(script, out, stills=False):

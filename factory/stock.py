@@ -15,5 +15,5 @@ if __name__ == "__main__":
         mp4 = ROOT / f"out/{s['id']}.mp4"
         subprocess.run([sys.executable, "factory/build.py", s["id"]], cwd=ROOT, check=True)
         subprocess.run([sys.executable, "factory/verify.py", s["id"], str(mp4)], cwd=ROOT, check=True)
-        kv("put", f"media:{s['id']}", "--path", str(mp4), "--metadata", json.dumps({"kw": s["kw"], "page": s.get("page", 1), "caption": caption(s)}))
+        kv("put", f"media:{s['id']}", "--path", str(mp4), "--metadata", json.dumps({"kw": s["kw"], "page": s.get("page", 1), "n": S.index(s), "caption": caption(s)}))
         done.add(s["id"]); json.dump(sorted(done), open(done_file, "w"))

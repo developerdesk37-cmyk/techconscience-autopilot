@@ -122,7 +122,7 @@ export class Brain extends DurableObject {
     const day = new Date(now).toISOString().slice(0, 10);
     if (this.get("daily") !== day && new Date(now).getUTCHours() >= 3) { this.set("daily", day); await this.guard("daily", () => this.daily(now, day)); }
   }
-  async stock() { const l = await this.env.STATE.list({ prefix: "media:" }); return l.keys.map(k => ({ id: k.name.slice(6), ...k.metadata })); }
+  async stock() { const l = await this.env.STATE.list({ prefix: "media:" }); return l.keys.map(k => ({ id: k.name.slice(6), ...k.metadata })).sort((a, b) => (a.n ?? 999) - (b.n ?? 999)); }   // same order as content/scripts.json, so the styles alternate
   stage(pg, now) { const s = this.get("start" + pg.n); return s ? L.stageIndex(s, now, this.get("back" + pg.n, 0)) : 0; }
   async posting(pg, now) {
     const cur = this.one("SELECT * FROM posts WHERE page=? AND state='building'", pg.n);

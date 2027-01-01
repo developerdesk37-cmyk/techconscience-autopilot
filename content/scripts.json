@@ -14,78 +14,310 @@
    },
    {
     "type": "list",
-    "app": "Invoices",
-    "title": "Unpaid",
+    "app": "Today",
+    "title": "Who owes me",
+    "reveal": [
+     0.36,
+     0.52,
+     0.72
+    ],
     "rows": [
      [
-      "Harbour Café",
-      "Due 12 days ago",
-      "Late",
-      "bad"
-     ],
-     [
       "Lina Interiors",
-      "Due 31 days ago",
-      "Late",
-      "bad"
+      "Kitchen job",
+      "31 days late",
+      "bad",
+      "$2,400"
      ],
      [
-      "North Gym",
-      "Sent... maybe?",
-      "Not sure",
-      "warn"
+      "Harbour Café",
+      "12 tables",
+      "12 days late",
+      "bad",
+      "$1,150"
      ],
      [
       "Oak & Co",
-      "Paid? Ask Sam",
-      "Not sure",
-      "warn"
+      "Repairs",
+      "5 days late",
+      "warn",
+      "$640"
      ]
     ],
     "say": [
-     "Not a rough idea. The name, the amount, and how late it is.",
-     "For most owners, it's a bit in a sheet, a bit in email, and a bit in someone's head."
+     "Not a rough idea. The name, the amount, and how late it is."
     ]
    },
    {
-    "type": "chat",
-    "name": "Sam · Accounts",
-    "msgs": [
+    "type": "sheet",
+    "clock": "Tue 9:10",
+    "file": "Invoices NEW (2)",
+    "head": [
+     "Customer",
+     "Amount",
+     "Due",
+     "Paid?",
+     "Notes"
+    ],
+    "w": [
+     275,
+     215,
+     175,
+     175,
+     400
+    ],
+    "rows": [
      [
-      "me",
-      "Did Lina pay?"
+      "Harbour Café",
+      "$1,150",
+      "2 Dec",
+      "no?",
+      "Ask Sam"
      ],
      [
-      "them",
-      "I think so. Let me check"
+      "Lina Interiors",
+      "$2,400",
+      "1 Dec",
+      "",
+      "sent??"
      ],
      [
-      "me",
-      "Did we remind them?"
+      "North Gym",
+      "",
+      "12 Dec",
+      "",
+      "amount?"
      ],
      [
-      "them",
-      "Maybe last month?"
+      "Oak & Co",
+      "$640",
+      "",
+      "paid?",
+      "check bank"
+     ],
+     [
+      "Ivy School",
+      "$980",
+      "9 Dec",
+      "yes",
+      ""
+     ],
+     [
+      "Blue Spa",
+      "",
+      "",
+      "",
+      ""
+     ]
+    ],
+    "events": [
+     [
+      "focus",
+      0.3,
+      2,
+      1
      ]
     ],
     "say": [
-     "So you ask your team. They say, let me check.",
+     "For most owners, it's a bit in a sheet."
+    ]
+   },
+   {
+    "type": "mail",
+    "clock": "Tue 9:12",
+    "search": "invoice lina",
+    "rows": [
+     [
+      "Lina Interiors",
+      "Re: Re: Invoice",
+      "Can you send it again?",
+      "3 Dec"
+     ],
+     [
+      "Me",
+      "Fwd: invoice_final(2).pdf",
+      "Here is the new one",
+      "2 Dec"
+     ],
+     [
+      "Sam",
+      "Which invoice?",
+      "Is this the old price?",
+      "2 Dec"
+     ],
+     [
+      "Lina Interiors",
+      "Invoice question",
+      "The total looks wrong",
+      "30 Nov"
+     ]
+    ],
+    "say": [
+     "A bit in email."
+    ]
+   },
+   {
+    "type": "phone",
+    "clock": "9:14",
+    "name": "Sam Accounts",
+    "hist": [
+     [
+      "day",
+      "Today",
+      "9:14"
+     ],
+     [
+      "o",
+      "How much does Lina owe us?"
+     ]
+    ],
+    "events": [
+     [
+      "in",
+      0.05,
+      "Around 2,000? That's from memory 😅"
+     ]
+    ],
+    "fast": 1,
+    "say": [
+     "And a bit in someone's head."
+    ],
+    "top": 1
+   },
+   {
+    "type": "phone",
+    "clock": "9:14",
+    "name": "Sam Accounts",
+    "hist": [
+     [
+      "day",
+      "Today",
+      "9:14"
+     ],
+     [
+      "o",
+      "How much does Lina owe us?"
+     ],
+     [
+      "i",
+      "Around 2,000? That's from memory 😅"
+     ]
+    ],
+    "events": [
+     [
+      "type",
+      0.03,
+      0.38,
+      "Did she pay?"
+     ],
+     [
+      "in",
+      0.5,
+      "Let me check"
+     ]
+    ],
+    "fast": 1,
+    "say": [
+     "So you ask your team. They say, let me check."
+    ],
+    "top": 1
+   },
+   {
+    "type": "phone",
+    "clock": "9:20",
+    "name": "Lina Interiors",
+    "av": "linear-gradient(#b58be0,#7d4bc9)",
+    "hist": [
+     [
+      "day",
+      "1 December",
+      "4:10"
+     ],
+     [
+      "o",
+      "Hi Lina, here's the invoice 👍"
+     ]
+    ],
+    "status": "Read 1 December",
+    "events": [],
+    "say": [
      "And the customer? They're not going to remind you."
     ]
    },
    {
-    "type": "title",
-    "text": "The work is done.\nThe money\n*isn't in.*",
+    "type": "list",
+    "app": "December",
+    "title": "Your month",
+    "at": [
+     0,
+     0.24,
+     0.53
+    ],
+    "rows": [
+     [
+      "Lina's kitchen",
+      "Job finished",
+      "Done ✓",
+      "ok"
+     ],
+     [
+      "Salaries",
+      "Paid to your team",
+      "Sent ✓",
+      "ok",
+      "−$4,800"
+     ],
+     [
+      "Money from Lina",
+      "31 days late",
+      "Waiting",
+      "bad",
+      "$2,400"
+     ]
+    ],
     "say": [
-     "You did the work. You paid your staff. Why are you the one waiting?",
+     "You did the work. You paid your staff. Why are you the one waiting?"
+    ]
+   },
+   {
+    "type": "list",
+    "app": "Costs",
+    "title": "Hire someone?",
+    "at": [
+     0,
+     0.48,
+     0.76
+    ],
+    "rows": [
+     [
+      "New assistant",
+      "To chase payments",
+      "New person",
+      "warn"
+     ],
+     [
+      "Another salary",
+      "Every month",
+      "More cost",
+      "bad"
+     ],
+     [
+      "More training",
+      "Starts from zero",
+      "More time",
+      "bad"
+     ]
+    ],
+    "say": [
      "You could hire someone just to chase. That's another salary, and more training."
     ]
    },
    {
-    "type": "hint",
-    "title": "Your money today",
-    "value": "1 tap",
-    "sub": "See who, how much, how late",
+    "type": "notify",
+    "day": "Tuesday",
+    "clock": "9:00",
+    "title": "3 customers are late",
+    "text": "See who, how much, how late",
     "say": [
      "We have a solution for this. And you can see it on your phone."
     ]
@@ -368,24 +600,24 @@
     "events": [
      [
       "cell",
-      0.14,
-      0.24,
+      0.12,
+      0.2,
       5,
       0,
       "Maya"
      ],
      [
       "cell",
-      0.36,
-      0.5,
+      0.28,
+      0.38,
       5,
       1,
       "40 chairs"
      ],
      [
       "call",
-      0.56,
-      0.8,
+      0.44,
+      0.97,
       "Delivery van",
       "Which gate do I use?"
      ]

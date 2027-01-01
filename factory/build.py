@@ -57,7 +57,7 @@ def build(script, out, stills=False):
     tm = voice(script, wav)
     with sync_playwright() as p:
         b = p.chromium.launch(channel=os.environ.get("BROWSER_CHANNEL") or None, args=["--force-color-profile=srgb", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--allow-file-access-from-files"])
-        pg = b.new_page(viewport={"width": 1080, "height": 1920}); real = all(s["type"] in ("title", "phone", "sheet", "list", "chat", "hint", "notify", "end") for s in script["scenes"])   # realistic devices; other screen types still use the flat style
+        pg = b.new_page(viewport={"width": 1080, "height": 1920}); real = all(s["type"] in ("title", "phone", "sheet", "mail", "list", "chat", "hint", "notify", "end") for s in script["scenes"])   # realistic devices; other screen types still use the flat style
         pg.goto((HERE / ("real.html" if real else "scene.html")).resolve().as_uri())
         pg.evaluate("x => setup(x)", {"script": script, "time": tm})
         # layout check: nothing may be wider than the frame or cut off inside a phone screen

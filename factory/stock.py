@@ -9,7 +9,7 @@ kv = lambda *a: subprocess.run(["npx", "wrangler", "kv", "key", *a, "--binding",
 if __name__ == "__main__":
     out = kv("list", "--prefix", "media:"); have = {k["name"][6:] for k in json.loads(out[out.index("["):])}
     done_file = ROOT / "content/built.json"; done = set(json.load(open(done_file))) if done_file.exists() else set()
-    need = max(0, int(os.environ.get("STOCK_TARGET", "4")) - len(have)); todo = [s for s in S if s["id"] not in done | have][:min(need, 3)]
+    need = max(0, int(os.environ.get("STOCK_TARGET", "4")) - len(have)); todo = [s for s in S if s["id"] not in done | have][:min(need, 2)]
     print(f"ready {len(have)}, building {len(todo)}, scripts left {len([s for s in S if s['id'] not in done | have])}")
     for s in todo:
         mp4 = ROOT / f"out/{s['id']}.mp4"

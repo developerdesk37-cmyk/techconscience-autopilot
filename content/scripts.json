@@ -528,7 +528,8 @@
     "hist": [
      [
       "day",
-      "Tuesday"
+      "Tuesday",
+      "10:12"
      ],
      [
       "o",
@@ -540,7 +541,8 @@
      ],
      [
       "day",
-      "Friday"
+      "Friday",
+      "4:45"
      ]
     ],
     "events": [

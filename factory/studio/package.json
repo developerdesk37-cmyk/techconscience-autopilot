@@ -1,0 +1,1 @@
+{ "name": "studio", "private": true, "scripts": { "build": "esbuild studio.src.js --bundle --minify --format=iife --legal-comments=eof --outfile=studio.js" }, "devDependencies": { "esbuild": "^0.25.0", "three": "^0.170.0" } }

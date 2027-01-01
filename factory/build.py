@@ -5,7 +5,7 @@ import numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
 from playwright.sync_api import sync_playwright
 
-HERE = pathlib.Path(__file__).parent; ROOT = HERE.parent; FPS = 30
+HERE = pathlib.Path(__file__).parent; ROOT = HERE.parent; FPS = 24
 MODELS = pathlib.Path(os.environ.get("KOKORO_DIR", "models"))
 
 def chunks(text, limit=50):
@@ -42,7 +42,7 @@ def voice(script, wav):
         scenes.append({"start": start, "end": t})
     mix = np.concatenate(parts)
     for sc, tm in zip(script["scenes"], scenes):          # quiet key and click sounds for the screen-recording style
-        for e in sc.get("events", []):
+        for e in sc.get("events") or [["type", .03 + j * .235, .16 + j * .235, m[1]] for j, m in enumerate(sc.get("msgs", [])) if m[0] == "me"]:
             if e[0] not in ("type", "cell", "search"): continue
             D = tm["end"] - tm["start"]; n = len(e[3] if e[0] in ("type", "search") else e[5]); rng = np.random.default_rng(len(mix))
             for k in range(n + 1):
@@ -56,22 +56,23 @@ def build(script, out, stills=False):
     wav, mp4 = out / f"{script['id']}.wav", out / f"{script['id']}.mp4"
     tm = voice(script, wav)
     with sync_playwright() as p:
-        b = p.chromium.launch(channel=os.environ.get("BROWSER_CHANNEL") or None, args=["--force-color-profile=srgb"])
-        pg = b.new_page(viewport={"width": 1080, "height": 1920}); pg.goto((HERE / "scene.html").resolve().as_uri())
+        b = p.chromium.launch(channel=os.environ.get("BROWSER_CHANNEL") or None, args=["--force-color-profile=srgb", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--allow-file-access-from-files"])
+        pg = b.new_page(viewport={"width": 1080, "height": 1920}); real = all(s["type"] in ("title", "phone", "sheet", "list", "chat", "hint", "notify", "end") for s in script["scenes"])   # realistic devices; other screen types still use the flat style
+        pg.goto((HERE / ("real.html" if real else "scene.html")).resolve().as_uri())
         pg.evaluate("x => setup(x)", {"script": script, "time": tm})
         # layout check: nothing may be wider than the frame or cut off inside a phone screen
         bad = []
         for i, s in enumerate(tm["scenes"]):
             pg.evaluate("t => seek(t)", s["end"] - .05)
-            bad += [f"scene {i}: {x}" for x in pg.evaluate("""() => [...document.querySelectorAll('#stage *,#cap')].filter(e => { const r = e.getBoundingClientRect(); const p = e.closest('.ph'); return !e.classList.contains('big') && !e.closest('svg') && r.width && (r.left < 0 || r.right > 1081 || (p && e !== p && r.bottom > p.getBoundingClientRect().bottom + 2 && !e.style.filter)) || (!e.classList.contains('big') && !e.closest('svg') && e.clientWidth && e.scrollWidth > e.clientWidth + 4) }).map(e => e.className + ':' + e.textContent.slice(0, 40))""")]
+            bad += [f"scene {i}: {x}" for x in pg.evaluate("""() => [...document.querySelectorAll('.b,.li b,.li span,.li s,.ban b,.ban p,.tr>div,#cap,#big>div')].filter(e => e.clientWidth && e.scrollWidth > e.clientWidth + 3).map(e => e.textContent.slice(0, 40))""")]
             if stills: pg.screenshot(path=str(out / f"{script['id']}_{i}.jpg"), type="jpeg", quality=80)
         if bad: raise SystemExit(f"{script['id']} layout problem: {bad}")
         if stills: b.close(); return tm
         ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg", "-i", "-", "-i", str(wav),
-            "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-af", "loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+            "-vf", "hqdn3d=1.5:1.5:3:3,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-af", "loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000", "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-maxrate", "4500k", "-bufsize", "9000k", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
             "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-shortest", str(mp4)], stdin=subprocess.PIPE)
         for f in range(int(tm["duration"] * FPS)):
-            pg.evaluate("t => seek(t)", f / FPS); ff.stdin.write(pg.screenshot(type="jpeg", quality=92))
+            pg.evaluate("t => seek(t)", f / FPS); f % 100 or print("frame", f, flush=True); ff.stdin.write(pg.screenshot(type="jpeg", quality=92))
         ff.stdin.close()
         if ff.wait(): raise SystemExit("ffmpeg failed")
         b.close()

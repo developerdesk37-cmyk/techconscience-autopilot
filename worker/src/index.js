@@ -6,12 +6,12 @@ const page = (title, body) => new Response(
   `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body style="font:17px/1.6 system-ui;max-width:680px;margin:40px auto;padding:0 20px"><h1>${title}</h1>${body}</body></html>`,
   { headers: { "content-type": "text/html; charset=utf-8" } });
 
-const PRIVACY = `<p>This page covers the automated assistant on the Techconscience Instagram account @techconscience.mvp.</p>
+const PRIVACY = `<p>This page covers the automated assistant on the Techconscience Instagram account @techconscience.ai.</p>
 <h2>What we receive</h2><p>When you comment on our posts or message us, Instagram sends us your Instagram ID, username and the text you wrote. If you choose to share your name, phone number or business need, we keep that too.</p>
 <h2>Why</h2><p>To answer you, send the guide you asked for, and let our team contact you.</p>
 <h2>Who sees it</h2><p>Our team, and the service providers that run the assistant (Meta, Cloudflare and AI text providers). We do not sell your data.</p>
 <h2>Your choices</h2><p>Type STOP to end follow-up messages. To have your data deleted, see <a href="/data-deletion">data deletion</a> or email hello@techconscience.com.</p>`;
-const DELETION = `<p>To delete the data we hold about you, send DELETE MY DATA to @techconscience.mvp on Instagram, or email hello@techconscience.com with your Instagram username.</p><p>The assistant deletes your messages, contact details and enquiry record straight away and confirms to you. Private backups that still contain them expire within 30 days.</p>`;
+const DELETION = `<p>To delete the data we hold about you, send DELETE MY DATA to @techconscience.ai on Instagram, or email hello@techconscience.com with your Instagram username.</p><p>The assistant deletes your messages, contact details and enquiry record straight away and confirms to you. Private backups that still contain them expire within 30 days.</p>`;
 
 
 export async function validSignature(secret, raw, header) {

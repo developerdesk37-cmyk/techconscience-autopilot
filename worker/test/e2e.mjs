@@ -3,7 +3,7 @@ import http from "node:http"; import { spawn, execFileSync } from "node:child_pr
 const calls = []; let mode = process.env.MODE || "ok";
 const srv = http.createServer((q, r) => { let b = ""; q.on("data", d => b += d).on("end", () => { const u = new URL(q.url, "http://x"), p = u.pathname.replace("/v", ""); const body = b ? JSON.parse(b) : null; calls.push({ m: q.method, p: u.pathname, body });
   const send = (o, s = 200) => { r.writeHead(s, { "content-type": "application/json" }); r.end(JSON.stringify(o)); };
-  if (u.pathname.endsWith("/me")) return send({ user_id: "111", username: "techconscience.mvp" });
+  if (u.pathname.endsWith("/me")) return send({ user_id: "111", username: "techconscience.ai" });
   if (u.pathname.endsWith("/messages")) return send({ recipient_id: body.recipient.id || "u-" + body.recipient.comment_id, message_id: "x" });
   if (u.pathname.endsWith("/media")) { if (mode === "block") return send({ error: { code: 4, message: "Application request limit reached" } }, 403); if (body.trial_params) return send({ error: { code: 100, message: "not eligible" } }, 400); return send({ id: "cont" + calls.length }); }
   if (u.pathname.endsWith("/media_publish")) return send({ id: "media" + calls.length });

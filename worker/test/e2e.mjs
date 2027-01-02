@@ -17,6 +17,7 @@ const nextTue = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() + ((2 
 let w; const base = "http://127.0.0.1:8798", sleep = ms => new Promise(r => setTimeout(r, ms));
 const start = async v => { const cfg = root + "wrangler.e2e.toml"; fs.writeFileSync(cfg, fs.readFileSync(root + "wrangler.toml", "utf8").replace(/\[ai\]\nbinding = "AI"\n/, "").replace("__KV_ID__", "local").replace(/HOLD_POSTING = "1"/, `HOLD_POSTING = "${v.hold}"`).replace(/BOT_PUBLIC = "0"/, `BOT_PUBLIC = "${v.pub}"`).replace(/GRAPH = .*/, 'GRAPH = "http://127.0.0.1:8799/v"'));
   if (v.seed) for (const i of [1, 2, 3]) execFileSync("npx", ["wrangler", "kv", "key", "put", `media:r00${i}`, "fakevideo", "--metadata", JSON.stringify({ caption: "cap " + i, page: 1 }), "--binding", "STATE", "--local", "--persist-to", dir, "-c", cfg], { cwd: root, stdio: "ignore" });
+  if (v.seed) execFileSync("npx", ["wrangler", "kv", "key", "put", "report", JSON.stringify({ at: 1, problems: ["The job 'factory' failed on GitHub."], week: { text: "ok" } }), "--binding", "STATE", "--local", "--persist-to", dir, "-c", cfg], { cwd: root, stdio: "ignore" });
   w = spawn("npx", ["wrangler", "dev", "-c", cfg, "--port", "8798", "--persist-to", dir, "--test-scheduled", ...Object.entries({ IG_TOKEN: "tok123456789012", IG_APP_SECRET: "sec", VERIFY_TOKEN: "ver", DASH_KEY: "k".repeat(32), TEST_CLOCK: String(clock) }).flatMap(([a, b]) => ["--var", `${a}:${b}`])], { cwd: root, detached: true, stdio: ["ignore", "pipe", "pipe"] });
   let log = ""; w.stdout.on("data", d => log += d); w.stderr.on("data", d => log += d); w.log = () => log; for (let i = 0; i < 90; i++) { try { if ((await fetch(base + "/status")).ok) return; } catch { } await sleep(500); } throw new Error("no start\n" + log); };
 const stop = async () => { try { process.kill(-w.pid); } catch { } await sleep(1500); };
@@ -40,6 +41,7 @@ async function main() {
   assert.equal((await api("data", null, "wrong")).s, 403); await api("lead", { id: "e", status: "won", notes: "ok" }); assert.equal((await api("data")).j.leads[0].status, "won");
   assert.equal((await api("subscribe", { endpoint: "https://evil.example/x" })).s, 400); assert.equal((await api("pushkey", {})).j.key.length, 87);
   const nk = (await api("rotate", {})).j.key; assert.equal((await api("data")).s, 403); assert.equal((await api("data", null, nk)).s, 200);
+  assert.equal((await api("data", null, nk)).j.report.problems[0], "The job 'factory' failed on GitHub."); assert.ok((await api("data", null, nk)).j.alerts.some(a => /factory/.test(a.text)), "GitHub problems become alerts");
   const r = await fetch(base + "/media/r001.mp4", { headers: { range: "bytes=0-3" } }); assert.equal(r.status, 206); assert.equal(await r.text(), "fake");
   await tick(); await tick(); await tick(); await tick();
   const up = calls.filter(c => c.p.endsWith("/111/media")), pub = calls.filter(c => c.p.endsWith("media_publish"));

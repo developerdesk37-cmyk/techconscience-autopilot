@@ -126,7 +126,13 @@ export class Brain extends DurableObject {
     for (const pg of this.pages()) await this.guard("posting", () => this.posting(pg, now));
     await this.guard("followup", () => this.followups(now));
     const day = new Date(now).toISOString().slice(0, 10);
+    const hr = Math.floor(now / L.HOUR); if (this.get("report_hour") !== hr) { this.set("report_hour", hr); await this.guard("report", () => this.report(now)); }
     if (this.get("daily") !== day && new Date(now).getUTCHours() >= 3) { this.set("daily", day); await this.guard("daily", () => this.daily(now, day)); }
+  }
+  async report(now) {   // problems found by the daily GitHub check become alerts here
+    const r = await this.env.STATE.get("report", "json"); if (!r) return;
+    if (r.at !== this.get("report_seen")) { this.set("report_seen", r.at); for (const t of (r.problems || []).slice(0, 5)) await this.alert("ops:" + t.slice(0, 80), t); }
+    else if (now - r.at > 3 * L.DAY) await this.alert("ops_quiet", "The daily check on GitHub has not run for 3 days.", 3 * L.DAY);
   }
   async stock() { const l = await this.env.STATE.list({ prefix: "media:" }); return l.keys.map(k => ({ id: k.name.slice(6), ...k.metadata })).sort((a, b) => (a.n ?? 999) - (b.n ?? 999)); }   // same order as content/scripts.json, so the styles alternate
   stage(pg, now) { const s = this.get("start" + pg.n); return s ? L.stageIndex(s, now, this.get("back" + pg.n, 0)) : 0; }
@@ -190,6 +196,8 @@ export class Brain extends DurableObject {
     }
     for (const p of this.all("SELECT * FROM posts WHERE state='posted' AND at<?", now - 3 * L.DAY)) await this.env.STATE.delete("media:" + p.reel);
     await this.env.STATE.put("backup:" + day, JSON.stringify({ leads: this.leads(), posts: this.all("SELECT * FROM posts") }), { expirationTtl: 30 * 86400 });
+    const by = {}; for (const l of this.leads()) by[l.kw || ""] = (by[l.kw || ""] || 0) + 1;      // numbers only: this is what the free AIs may read
+    await this.env.STATE.put("stats", JSON.stringify({ at: now, posts: this.all("SELECT reel,trial,at,stats FROM posts WHERE state='posted' ORDER BY at DESC LIMIT 200").map(p => ({ ...p, stats: JSON.parse(p.stats || "{}") })), leads_by_kw: by, week: this.one("SELECT COUNT(*) n FROM posts WHERE state='posted' AND at>?", now - 7 * L.DAY).n, leads_week: this.one("SELECT COUNT(*) n FROM leads WHERE at>?", now - 7 * L.DAY).n }));
     this.sql.exec("DELETE FROM seen WHERE at<?", now - 14 * L.DAY); this.sql.exec("DELETE FROM alerts WHERE at<?", now - 60 * L.DAY); this.sql.exec("DELETE FROM served WHERE at<?", now - 7 * L.DAY);
     this.sql.exec("DELETE FROM people WHERE last_in>0 AND last_in<? AND id NOT IN (SELECT id FROM leads)", now - 180 * L.DAY);
   }
@@ -206,7 +214,7 @@ export class Brain extends DurableObject {
     if (a === "/api/data") {
       const now = Date.now(), pages = []; for (const pg of this.pages()) { let username = "?"; try { username = (await this.me(pg)).username; } catch { } const st = this.stage(pg, now); pages.push({ username, rate: L.STAGES[st], hold: this.get("hold" + pg.n, 0) > now ? this.get("hold" + pg.n) : 0, week: this.one("SELECT COUNT(*) n FROM posts WHERE page=? AND state='posted' AND at>?", pg.n, now - 7 * L.DAY).n }); }
       const used = new Set(this.all("SELECT reel FROM posts").map(r => r.reel));
-      return json({ leads: this.leads(), alerts: this.all("SELECT * FROM alerts ORDER BY id DESC LIMIT 30"), pages, stock: (await this.stock()).filter(s => !used.has(s.id)).length, posts: this.all("SELECT reel,state,trial,at,stats FROM posts ORDER BY at DESC LIMIT 20"), last_tick: this.get("last_tick"), goal: this.get("goal", 10), answering: this.env.BOT_PUBLIC === "1", posting: this.env.HOLD_POSTING === "0", error: this.get("last_error") });
+      return json({ leads: this.leads(), alerts: this.all("SELECT * FROM alerts ORDER BY id DESC LIMIT 30"), pages, stock: (await this.stock()).filter(s => !used.has(s.id)).length, posts: this.all("SELECT reel,state,trial,at,stats FROM posts ORDER BY at DESC LIMIT 20"), last_tick: this.get("last_tick"), goal: this.get("goal", 10), answering: this.env.BOT_PUBLIC === "1", posting: this.env.HOLD_POSTING === "0", error: this.get("last_error"), report: await this.env.STATE.get("report", "json") });
     }
     if (a === "/api/lead") { if (["new", "called", "follow-up", "won", "lost"].includes(b.status)) this.sql.exec("UPDATE leads SET status=?, touched=? WHERE id=?", b.status, Date.now(), b.id); if (typeof b.notes === "string") this.sql.exec("UPDATE leads SET notes=? WHERE id=?", b.notes.slice(0, 1000), b.id); return json({ ok: true }); }
     if (a === "/api/goal") { this.set("goal", Math.max(1, Math.min(1000, +b.goal || 10))); return json({ ok: true }); }

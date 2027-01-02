@@ -1,0 +1,58 @@
+name: free-ai
+# Free AIs only. Daily: health check, and new scripts when fewer than 10 are left. Sunday: weekly review. First Wednesday: monthly council.
+on:
+  schedule:
+    - cron: "40 4 * * *"
+  workflow_dispatch:
+    inputs:
+      job: { description: "What to run", type: choice, options: [test-keys, daily, weekly, council, write-one], default: test-keys }
+permissions: { contents: write, actions: read }
+concurrency: { group: free-ai, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+      COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Choose today's job
+        id: job
+        run: |
+          J="${{ inputs.job }}"
+          if [ -z "$J" ]; then J=daily; [ "$(date +%u)" = 7 ] && J=weekly; [ "$(date +%u)" = 3 ] && [ "$(date +%-d)" -le 7 ] && J=council; fi
+          echo "job=$J" >> "$GITHUB_OUTPUT"; echo "Today: $J"
+      - name: Test the AI keys
+        if: steps.job.outputs.job == 'test-keys'
+        run: python3 ops/ai.py
+      - name: Find the private store
+        if: contains('daily weekly council', steps.job.outputs.job)
+        working-directory: worker
+        run: |
+          npm ci
+          ID=$(npx wrangler kv namespace list | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const n=JSON.parse(s.slice(s.indexOf("["))).find(x=>x.title==="techconscience-state");console.log(n?n.id:"")})')
+          [ -n "$ID" ] && sed -i "s/__KV_ID__/$ID/" wrangler.toml
+      - name: Check, review or council
+        if: contains('daily weekly council', steps.job.outputs.job)
+        run: python3 ops/review.py ${{ steps.job.outputs.job }}
+      - name: Write scripts when few are left
+        if: steps.job.outputs.job != 'test-keys' && steps.job.outputs.job != 'council'
+        run: python3 ops/writer.py ${{ steps.job.outputs.job == 'write-one' && '1' || '' }}
+      - name: Save
+        run: |
+          git config user.name autopilot; git config user.email autopilot@users.noreply.github.com
+          git add content; git diff --cached --quiet || { git commit -qm "free AIs: content update"; git pull -q --rebase --autostash; git push -q; }

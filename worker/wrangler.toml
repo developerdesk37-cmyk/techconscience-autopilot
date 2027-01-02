@@ -21,9 +21,10 @@ binding = "STATE"
 id = "__KV_ID__"
 
 [vars]
-GRAPH = "https://graph.instagram.com/v24.0"
+GRAPH = "https://graph.facebook.com/v26.0"
 BASE = "https://techconscience-autopilot.techconscience.workers.dev"
+PAGES = "techconscience.ai"   # the only pages this system may touch, in the order of the tokens
 OWNERS = "shaazamaan.shaji"
 BOT_PUBLIC = "0"     # "0": answers only the owner and TEST123. "1": answers everyone.
 HOLD_POSTING = "1"   # "1": never posts. Change to "0" only after the owner says go live.
-# Secrets (never in this file): IG_TOKEN, IG_APP_SECRET, VERIFY_TOKEN, DASH_KEY
+# Secrets (never in this file): IG_TOKEN, IG_APP_SECRET (the Meta app secret), VERIFY_TOKEN, DASH_KEY

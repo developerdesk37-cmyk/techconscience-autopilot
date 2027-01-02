@@ -48,4 +48,4 @@ jobs:
           for N in IG_TOKEN IG_APP_SECRET VERIFY_TOKEN DASH_KEY; do
             if [ -n "${!N}" ]; then printf '%s' "${!N}" | npx wrangler secret put "$N"; else echo "$N not added yet"; fi
           done
-          if [ -n "$IG_TOKEN" ]; then curl -s -H "Authorization: Bearer $IG_TOKEN" "https://graph.instagram.com/v24.0/me?fields=user_id,username" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("Instagram token check:", d.get("username") or d.get("error",{}).get("message"))'; fi
+          if [ -n "$IG_TOKEN" ]; then curl -s -H "Authorization: Bearer $IG_TOKEN" "https://graph.facebook.com/v26.0/me/assigned_instagram_accounts?fields=username" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("Instagram token check:", ("opens @techconscience.ai" if any(a.get("username")=="techconscience.ai" for a in d.get("data",[])) else d.get("error",{}).get("message") or "does not open @techconscience.ai"))'; fi

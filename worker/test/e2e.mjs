@@ -3,7 +3,9 @@ import http from "node:http"; import { spawn, execFileSync } from "node:child_pr
 const calls = []; let mode = process.env.MODE || "ok";
 const srv = http.createServer((q, r) => { let b = ""; q.on("data", d => b += d).on("end", () => { const u = new URL(q.url, "http://x"), p = u.pathname.replace("/v", ""); const body = b ? JSON.parse(b) : null; calls.push({ m: q.method, p: u.pathname, body });
   const send = (o, s = 200) => { r.writeHead(s, { "content-type": "application/json" }); r.end(JSON.stringify(o)); };
-  if (u.pathname.endsWith("/me")) return send({ user_id: "111", username: "techconscience.ai" });
+  if (u.pathname.endsWith("/me/assigned_instagram_accounts")) return send({ data: [{ id: "999", username: "another.client" }, { id: "111", username: "techconscience.ai" }] });
+  if (u.pathname.endsWith("/subscribed_apps")) return send({ success: true });
+  if (u.pathname.endsWith("/debug_token")) return send({ data: { is_valid: true, expires_at: 0 } });
   if (u.pathname.endsWith("/messages")) return send({ recipient_id: body.recipient.id || "u-" + body.recipient.comment_id, message_id: "x" });
   if (u.pathname.endsWith("/media")) { if (mode === "block") return send({ error: { code: 4, message: "Application request limit reached" } }, 403); if (body.trial_params) return send({ error: { code: 100, message: "not eligible" } }, 400); return send({ id: "cont" + calls.length }); }
   if (u.pathname.endsWith("/media_publish")) return send({ id: "media" + calls.length });
@@ -27,6 +29,7 @@ async function main() {
   assert.equal(await msg("a", "TEST123", "bad") && await hook({}, "wrong"), 401);
   assert.equal(dms().length, 1); await msg("a", "hello"); await com("a", "STOCK"); assert.equal(dms().length, 1, "strangers get nothing before go-live");
   await msg("own", "hello"); assert.equal(dms().length, 2); await tick(); assert.ok(!calls.some(c => c.p.endsWith("/media")), "hold means no posting");
+  assert.ok(calls.some(c => c.p.endsWith("/111/subscribed_apps") && c.body.subscribed_fields === "messages,comments"), "page subscribed"); assert.ok(calls.some(c => c.p.endsWith("/111/messages")), "sent from our page"); assert.ok(!calls.some(c => c.p.includes("/999")), "other clients never touched");
   await stop(); calls.length = 0; await start({ hold: 0, pub: 1 });
   await com("b", "Stock please"); assert.match(dms()[0], /Stock check[\s\S]*Type STOP/); await com("b", "stock"); assert.equal(dms().length, 1); await com("own", "STOCK"); await com("own", "STOCK"); assert.equal(dms().length, 3, "owner can repeat");
   for (const t of ["We miss phone orders in our bakery", "about 1500", "+44 20 7946 0958"]) await msg("d", t);

@@ -27,14 +27,20 @@ export class Brain extends DurableObject {
 
   // ---- Instagram ----
   pages() { return [["", 1], ["_2", 2], ["_3", 3]].filter(([s]) => this.env["IG_TOKEN" + s]).map(([s, n]) => ({ n, env: this.env["IG_TOKEN" + s] })); }
-  token(pg) { const t = this.get("token" + pg.n); return t && t.from === pg.env.slice(-12) ? t.v : pg.env; }
+  token(pg) { return pg.env; }
   async ig(pg, path, body = null, params = {}) {
     const u = new URL(`${this.env.GRAPH}/${path}`); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
     const r = await fetch(u, { method: body ? "POST" : "GET", headers: { authorization: `Bearer ${this.token(pg)}`, ...(body && { "content-type": "application/json" }) }, ...(body && { body: JSON.stringify(body) }) });
     const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new IgError(r.status, j.error); return j;
   }
-  async me(pg) { let m = this.get("me" + pg.n); if (!m || m.from !== pg.env.slice(-12)) { const x = await this.ig(pg, "me", null, { fields: "user_id,username" }); m = { id: String(x.user_id), username: x.username, from: pg.env.slice(-12) }; this.set("me" + pg.n, m); } return m; }
-  async dm(pg, to, text) { return this.ig(pg, "me/messages", { recipient: to, message: { text: cut(text, 990) } }); }
+  async me(pg) {
+    let m = this.get("me" + pg.n); if (m && m.from === pg.env.slice(-12)) return m;
+    const want = (this.env.PAGES || "").split(",")[pg.n - 1]?.trim().toLowerCase(), list = (await this.ig(pg, "me/assigned_instagram_accounts", null, { fields: "id,username" })).data || [];
+    const x = want && list.find(a => a.username?.toLowerCase() === want); if (!x) throw new Error(`The token does not open @${want}`);   // never touch another client's page
+    await this.ig(pg, `${x.id}/subscribed_apps`, { subscribed_fields: "messages,comments" });
+    m = { id: String(x.id), username: x.username, from: pg.env.slice(-12) }; this.set("me" + pg.n, m); return m;
+  }
+  async dm(pg, to, text) { return this.ig(pg, `${(await this.me(pg)).id}/messages`, { recipient: to, message: { text: cut(text, 990) } }); }
 
   // ---- alerts ----
   async alert(tag, text, gap = L.DAY) {
@@ -171,11 +177,11 @@ export class Brain extends DurableObject {
   }
   async daily(now, day) {
     for (const pg of this.pages()) {
-      const t = this.get("token" + pg.n);
-      if (!t || t.from !== pg.env.slice(-12) || now - t.at > 7 * L.DAY) try {
-        const r = await (await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(this.token(pg))}`)).json();
-        if (!r.access_token) throw new Error("refused"); this.set("token" + pg.n, { v: r.access_token, at: now, from: pg.env.slice(-12) });
-      } catch { if (t && now - t.at > 9 * L.DAY) await this.alert("token", "The Instagram token could not be refreshed. It stops working after about 60 days."); }
+      try {
+        const t = (await this.ig(pg, "debug_token", null, { input_token: this.token(pg) })).data || {}, left = t.expires_at ? t.expires_at * 1000 - now : Infinity;
+        if (t.is_valid === false) await this.alert("token", "The Instagram token has stopped working. A new one is needed.");
+        else if (left < 12 * L.DAY) await this.alert("token", `The Instagram token stops working in ${Math.max(0, Math.floor(left / L.DAY))} days. A new one is needed.`);
+      } catch { await this.alert("token", "The Instagram token could not be checked. Please look at it."); }
       for (const p of this.all("SELECT * FROM posts WHERE page=? AND state='posted' ORDER BY at DESC LIMIT 15", pg.n)) try {
         const d = (await this.ig(pg, `${p.media}/insights`, null, { metric: "reach,views,shares,saved,comments,likes" })).data;
         this.sql.exec("UPDATE posts SET stats=? WHERE reel=? AND page=?", JSON.stringify(Object.fromEntries(d.map(x => [x.name, x.values?.[0]?.value ?? 0]))), p.reel, pg.n);
